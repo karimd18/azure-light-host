@@ -1,15 +1,25 @@
 import { useState } from "react";
 import Navbar from "@/components/Navbar";
 import TaskCard from "@/components/TaskCard";
+import TaskDialog, { TaskFormData } from "@/components/TaskDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Plus, Search } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { toast } from "@/hooks/use-toast";
+
+interface Task {
+  id: number;
+  title: string;
+  description: string;
+  priority: "low" | "medium" | "high";
+  status: "todo" | "in-progress" | "completed";
+  dueDate: string;
+}
 
 const Tasks = () => {
   const [searchQuery, setSearchQuery] = useState("");
-
-  const mockTasks = [
+  const [tasks, setTasks] = useState<Task[]>([
     {
       id: 1,
       title: "Design new landing page",
@@ -50,11 +60,61 @@ const Tasks = () => {
       status: "in-progress" as const,
       dueDate: "This week",
     },
-  ];
+  ]);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
 
   const filterTasks = (status: string) => {
-    if (status === "all") return mockTasks;
-    return mockTasks.filter(task => task.status === status);
+    if (status === "all") return tasks;
+    return tasks.filter(task => task.status === status);
+  };
+
+  const handleCreateTask = (data: TaskFormData) => {
+    const newTask: Task = {
+      id: Math.max(...tasks.map(t => t.id), 0) + 1,
+      title: data.title,
+      description: data.description,
+      priority: data.priority,
+      status: data.status,
+      dueDate: data.dueDate,
+    };
+    setTasks([...tasks, newTask]);
+    toast({
+      title: "Task created",
+      description: "Your task has been created successfully.",
+    });
+  };
+
+  const handleUpdateTask = (data: TaskFormData) => {
+    if (!editingTask) return;
+    setTasks(tasks.map(task => 
+      task.id === editingTask.id 
+        ? { ...task, ...data }
+        : task
+    ));
+    setEditingTask(null);
+    toast({
+      title: "Task updated",
+      description: "Your task has been updated successfully.",
+    });
+  };
+
+  const handleDeleteTask = (id: number) => {
+    setTasks(tasks.filter(task => task.id !== id));
+    toast({
+      title: "Task deleted",
+      description: "Your task has been deleted successfully.",
+    });
+  };
+
+  const handleEditClick = (task: Task) => {
+    setEditingTask(task);
+    setDialogOpen(true);
+  };
+
+  const handleNewTask = () => {
+    setEditingTask(null);
+    setDialogOpen(true);
   };
 
   return (
@@ -72,6 +132,7 @@ const Tasks = () => {
           <Button 
             size="lg"
             className="bg-gradient-to-r from-primary to-primary/90 hover:shadow-lg hover:shadow-primary/25 transition-all duration-300"
+            onClick={handleNewTask}
           >
             <Plus className="w-5 h-5 mr-2" />
             New Task
@@ -115,7 +176,11 @@ const Tasks = () => {
                   className="animate-slide-up"
                   style={{ animationDelay: `${index * 0.1}s` }}
                 >
-                  <TaskCard {...task} />
+                  <TaskCard 
+                    {...task} 
+                    onEdit={() => handleEditClick(task)}
+                    onDelete={() => handleDeleteTask(task.id)}
+                  />
                 </div>
               ))}
             </div>
@@ -124,7 +189,12 @@ const Tasks = () => {
           <TabsContent value="todo" className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {filterTasks("todo").map((task) => (
-                <TaskCard key={task.id} {...task} />
+                <TaskCard 
+                  key={task.id} 
+                  {...task}
+                  onEdit={() => handleEditClick(task)}
+                  onDelete={() => handleDeleteTask(task.id)}
+                />
               ))}
             </div>
           </TabsContent>
@@ -132,7 +202,12 @@ const Tasks = () => {
           <TabsContent value="in-progress" className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {filterTasks("in-progress").map((task) => (
-                <TaskCard key={task.id} {...task} />
+                <TaskCard 
+                  key={task.id} 
+                  {...task}
+                  onEdit={() => handleEditClick(task)}
+                  onDelete={() => handleDeleteTask(task.id)}
+                />
               ))}
             </div>
           </TabsContent>
@@ -140,12 +215,25 @@ const Tasks = () => {
           <TabsContent value="completed" className="space-y-4">
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {filterTasks("completed").map((task) => (
-                <TaskCard key={task.id} {...task} />
+                <TaskCard 
+                  key={task.id} 
+                  {...task}
+                  onEdit={() => handleEditClick(task)}
+                  onDelete={() => handleDeleteTask(task.id)}
+                />
               ))}
             </div>
           </TabsContent>
         </Tabs>
       </div>
+
+      <TaskDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        onSubmit={editingTask ? handleUpdateTask : handleCreateTask}
+        defaultValues={editingTask || undefined}
+        title={editingTask ? "Edit Task" : "Create New Task"}
+      />
     </div>
   );
 };

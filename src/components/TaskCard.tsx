@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, Circle, Clock } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { CheckCircle2, Circle, Clock, Edit, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface TaskCardProps {
@@ -9,9 +10,11 @@ interface TaskCardProps {
   priority: "low" | "medium" | "high";
   status: "todo" | "in-progress" | "completed";
   dueDate?: string;
+  onEdit?: () => void;
+  onDelete?: () => void;
 }
 
-const TaskCard = ({ title, description, priority, status, dueDate }: TaskCardProps) => {
+const TaskCard = ({ title, description, priority, status, dueDate, onEdit, onDelete }: TaskCardProps) => {
   const priorityColors = {
     low: "bg-muted text-muted-foreground border-muted",
     medium: "bg-primary/10 text-primary border-primary/20",
@@ -52,12 +55,38 @@ const TaskCard = ({ title, description, priority, status, dueDate }: TaskCardPro
         </Badge>
       </div>
       
-      {dueDate && (
-        <div className="flex items-center gap-2 text-xs text-muted-foreground pt-2 border-t border-border/50">
-          <Clock className="w-3 h-3" />
-          <span>Due {dueDate}</span>
+      <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/50">
+        {dueDate && (
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Clock className="w-3 h-3" />
+            <span>Due {dueDate}</span>
+          </div>
+        )}
+        <div className="flex items-center gap-1 ml-auto">
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-7 w-7 p-0 hover:bg-primary/10 hover:text-primary"
+            onClick={(e) => {
+              e.stopPropagation();
+              onEdit?.();
+            }}
+          >
+            <Edit className="w-3.5 h-3.5" />
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="h-7 w-7 p-0 hover:bg-destructive/10 hover:text-destructive"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete?.();
+            }}
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+          </Button>
         </div>
-      )}
+      </div>
     </Card>
   );
 };
